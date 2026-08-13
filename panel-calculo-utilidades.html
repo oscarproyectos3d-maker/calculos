@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de Cálculo — Sistemas de Utilidades Industriales</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#0B1D29;
+  --bg-panel:#0F2536;
+  --bg-card:#123145;
+  --bg-card-hover:#153A52;
+  --ink:#EAF2F5;
+  --ink-dim:#8FADBB;
+  --ink-dimmer:#5D7C8A;
+  --line:#1F4258;
+  --line-bright:#2E5A75;
+  --steam:#E08A4B;
+  --cond:#C97B5A;
+  --chiller:#4FD1C5;
+  --tower:#5EBD7E;
+  --n2:#B79CF2;
+  --air:#5AA7E0;
+  --potable:#63C2E8;
+  --pipe:#F2C14E;
+  --danger:#E0665A;
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/40px 40px,
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--ink);
+  font-family:'IBM Plex Sans', sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.mono-label{font-family:'Oswald', sans-serif; letter-spacing:0.02em;}
+.num, input, select, .readout{font-family:'IBM Plex Mono', monospace;}
+
+/* ===== TITLE BLOCK ===== */
+.titleblock{
+  border-bottom:2px solid var(--line-bright);
+  background:linear-gradient(180deg, rgba(15,37,54,0.95), rgba(15,37,54,0.75));
+  padding:22px 28px 16px;
+  position:relative;
+}
+.titleblock::before{
+  content:"";
+  position:absolute; left:0; top:0; bottom:0; width:6px;
+  background:repeating-linear-gradient(45deg, var(--pipe), var(--pipe) 6px, transparent 6px, transparent 12px);
+  opacity:0.7;
+}
+.tb-top{display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;}
+.tb-title{margin:0; font-size:26px; font-weight:700; text-transform:uppercase; color:var(--ink);}
+.tb-sub{margin:2px 0 0; color:var(--ink-dim); font-size:13px; letter-spacing:0.04em;}
+.tb-meta{
+  display:grid; grid-template-columns:repeat(4,auto); gap:0;
+  border:1px solid var(--line-bright); font-size:10.5px;
+}
+.tb-meta div{padding:5px 10px; border-right:1px solid var(--line-bright);}
+.tb-meta div:last-child{border-right:none;}
+.tb-meta span{display:block; color:var(--ink-dimmer); text-transform:uppercase; font-size:8.5px; letter-spacing:0.08em;}
+.tb-meta b{color:var(--pipe); font-weight:500;}
+.tb-note{margin-top:12px; font-size:11.5px; color:var(--ink-dimmer); line-height:1.5; max-width:920px;}
+
+/* ===== LAYOUT ===== */
+.wrap{display:flex; align-items:flex-start;}
+nav.sidebar{
+  position:sticky; top:0; align-self:flex-start;
+  width:230px; flex-shrink:0;
+  height:100vh; overflow-y:auto;
+  padding:18px 0 40px;
+  border-right:1px solid var(--line);
+}
+nav.sidebar a{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 20px; text-decoration:none;
+  color:var(--ink-dim); font-size:12.5px; font-weight:500;
+  border-left:2px solid transparent;
+  transition:all .15s ease;
+}
+nav.sidebar a:hover{background:var(--bg-card); color:var(--ink);}
+nav.sidebar a .dot{width:8px; height:8px; border-radius:1px; flex-shrink:0; transform:rotate(45deg);}
+nav.sidebar .navgroup-label{
+  padding:14px 20px 4px; font-size:9.5px; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-dimmer);
+}
+main{flex:1; min-width:0; padding:30px 34px 80px;}
+
+/* ===== SECTION ===== */
+section{margin-bottom:52px; scroll-margin-top:20px;}
+.sec-head{display:flex; align-items:baseline; gap:12px; margin-bottom:6px; border-bottom:1px solid var(--line); padding-bottom:10px;}
+.sec-num{font-family:'IBM Plex Mono'; font-size:12px; color:var(--ink-dimmer);}
+.sec-head h2{margin:0; font-size:21px; text-transform:uppercase; font-weight:600;}
+.sec-tag{margin-left:auto; font-size:10.5px; padding:3px 9px; border:1px solid var(--line-bright); color:var(--ink-dim); text-transform:uppercase; letter-spacing:0.06em;}
+.sec-desc{color:var(--ink-dim); font-size:13px; margin:8px 0 18px; max-width:840px; line-height:1.6;}
+
+.grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:16px;}
+.grid-2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+@media(max-width:800px){.grid-2{grid-template-columns:1fr;}}
+
+.card{
+  background:var(--bg-card);
+  border:1px solid var(--line);
+  border-radius:3px;
+  padding:16px 18px 18px;
+}
+.card h3{margin:0 0 12px; font-size:14px; text-transform:uppercase; font-weight:500; display:flex; align-items:center; gap:8px;}
+.card h3 .sw{width:10px; height:10px; flex-shrink:0;}
+.card p.note{font-size:11.5px; color:var(--ink-dimmer); margin:10px 0 0; line-height:1.5;}
+
+label{display:block; font-size:10.5px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px; margin-top:10px;}
+label:first-of-type{margin-top:0;}
+input[type=number], select{
+  width:100%; padding:8px 10px; background:var(--bg-panel);
+  border:1px solid var(--line-bright); border-radius:2px; color:var(--ink); font-size:13.5px;
+}
+input[type=number]:focus, select:focus{outline:none; border-color:var(--pipe);}
+.row{display:flex; gap:10px;}
+.row > div{flex:1;}
+
+.results{margin-top:14px; border-top:1px dashed var(--line-bright); padding-top:12px;}
+.result-line{display:flex; justify-content:space-between; align-items:baseline; padding:4px 0; font-size:13px;}
+.result-line .lbl{color:var(--ink-dim);}
+.result-line .val{color:var(--pipe); font-weight:600; font-size:14px;}
+.readout-big{
+  background:var(--bg-panel); border:1px solid var(--line-bright); border-radius:2px;
+  padding:10px 14px; margin-top:10px; text-align:center;
+}
+.readout-big .v{font-size:22px; color:var(--pipe); font-weight:600;}
+.readout-big .u{font-size:10.5px; color:var(--ink-dimmer); text-transform:uppercase; letter-spacing:0.06em;}
+
+/* reference list */
+ul.spec-list{list-style:none; margin:0; padding:0;}
+ul.spec-list li{
+  display:flex; justify-content:space-between; gap:14px;
+  padding:7px 0; border-bottom:1px solid var(--line); font-size:12.5px; line-height:1.4;
+}
+ul.spec-list li:last-child{border-bottom:none;}
+ul.spec-list li .k{color:var(--ink-dim); flex-shrink:0; max-width:46%;}
+ul.spec-list li .v{color:var(--ink); text-align:right; font-weight:500;}
+
+ul.bullets{margin:0; padding-left:18px; font-size:12.5px; color:var(--ink-dim); line-height:1.65;}
+ul.bullets li{margin-bottom:5px;}
+ul.bullets b{color:var(--ink);}
+
+.eqp-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-top:14px;}
+.eqp-card{background:var(--bg-panel); border:1px solid var(--line); border-radius:3px; padding:14px 16px;}
+.eqp-card h4{margin:0 0 8px; font-size:12.5px; text-transform:uppercase; letter-spacing:0.04em; color:var(--pipe); display:flex; align-items:center; gap:7px;}
+
+.legend-strip{display:flex; flex-wrap:wrap; gap:10px 18px; margin:14px 0 0; padding:12px 16px; background:var(--bg-panel); border:1px solid var(--line);}
+.legend-item{display:flex; align-items:center; gap:7px; font-size:11px; color:var(--ink-dim);}
+.legend-item .sw{width:22px; height:8px; border-radius:1px;}
+
+footer{padding:26px 34px 50px; color:var(--ink-dimmer); font-size:11px; border-top:1px solid var(--line); max-width:900px; line-height:1.7;}
+
+::-webkit-scrollbar{width:9px; height:9px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--line-bright); border-radius:5px;}
+
+@media(max-width:900px){
+  nav.sidebar{display:none;}
+  main{padding:20px 16px 60px;}
+}
+</style>
+</head>
+<body>
+
+<div class="titleblock">
+  <div class="tb-top">
+    <div>
+      <h1 class="tb-title">Panel de Cálculo — Sistemas de Utilidades</h1>
+      <p class="tb-sub">Conversión de unidades &amp; cálculos de tubería para vapor · condensados · chillers · torre de enfriamiento · nitrógeno · aire comprimido · agua potable</p>
+    </div>
+    <div class="tb-meta">
+      <div><span>Disciplina</span><b>MEP / Piping</b></div>
+      <div><span>Referencia</span><b>ASME B31.3</b></div>
+      <div><span>Escala</span><b>N/A</b></div>
+      <div><span>Rev</span><b>A</b></div>
+    </div>
+  </div>
+  <p class="tb-note">Herramienta de referencia rápida de campo/oficina. Los valores de saturación de vapor, coeficientes de expansión térmica y rangos operativos son aproximaciones de ingeniería para pre-dimensionamiento — para diseño final, verificar contra tablas de vapor saturado, hojas de datos del fabricante y el código aplicable.</p>
+</div>
+
+<div class="wrap">
+<nav class="sidebar">
+  <div class="navgroup-label">Herramientas</div>
+  <a href="#conversor"><span class="dot" style="background:var(--pipe)"></span>Conversor universal</a>
+  <a href="#tuberia"><span class="dot" style="background:var(--pipe)"></span>Cálculos de tubería</a>
+  <div class="navgroup-label">Sistemas</div>
+  <a href="#vapor"><span class="dot" style="background:var(--steam)"></span>Vapor</a>
+  <a href="#condensados"><span class="dot" style="background:var(--cond)"></span>Condensados</a>
+  <a href="#chillers"><span class="dot" style="background:var(--chiller)"></span>Chillers</a>
+  <a href="#torre"><span class="dot" style="background:var(--tower)"></span>Agua de torre</a>
+  <a href="#nitrogeno"><span class="dot" style="background:var(--n2)"></span>Nitrógeno</a>
+  <a href="#aire"><span class="dot" style="background:var(--air)"></span>Aire comprimido</a>
+  <a href="#potable"><span class="dot" style="background:var(--potable)"></span>Agua potable</a>
+  <a href="#tanques"><span class="dot" style="background:var(--ink-dim)"></span>Tanques</a>
+</nav>
+
+<main>
+
+<!-- ============ CONVERSOR UNIVERSAL ============ -->
+<section id="conversor">
+  <div class="sec-head"><span class="sec-num">00</span><h2>Conversor Universal</h2><span class="sec-tag">Interactivo</span></div>
+  <p class="sec-desc">Escribe un valor en cualquier campo dentro de una tarjeta y las demás unidades se recalculan automáticamente.</p>
+
+  <div class="grid">
+    <!-- PRESION -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--pipe)"></span>Presión</h3>
+      <div class="row"><div><label>bar</label><input type="number" id="p_bar" oninput="convPressure('p_bar')"></div>
+      <div><label>psi</label><input type="number" id="p_psi" oninput="convPressure('p_psi')"></div></div>
+      <div class="row"><div><label>kPa</label><input type="number" id="p_kpa" oninput="convPressure('p_kpa')"></div>
+      <div><label>MPa</label><input type="number" id="p_mpa" oninput="convPressure('p_mpa')"></div></div>
+      <div class="row"><div><label>kg/cm²</label><input type="number" id="p_kgcm2" oninput="convPressure('p_kgcm2')"></div>
+      <div><label>atm</label><input type="number" id="p_atm" oninput="convPressure('p_atm')"></div></div>
+      <div class="row"><div><label>mmHg</label><input type="number" id="p_mmhg" oninput="convPressure('p_mmhg')"></div>
+      <div><label>inHg</label><input type="number" id="p_inhg" oninput="convPressure('p_inhg')"></div></div>
+    </div>
+
+    <!-- LONGITUD -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--pipe)"></span>Longitud</h3>
+      <div class="row"><div><label>m</label><input type="number" id="l_m" oninput="convLength('l_m')"></div>
+      <div><label>ft</label><input type="number" id="l_ft" oninput="convLength('l_ft')"></div></div>
+      <div class="row"><div><label>in</label><input type="number" id="l_in" oninput="convLength('l_in')"></div>
+      <div><label>mm</label><input type="number" id="l_mm" oninput="convLength('l_mm')"></div></div>
+      <div class="row"><div><label>cm</label><input type="number" id="l_cm" oninput="convLength('l_cm')"></div>
+      <div><label>yd</label><input type="number" id="l_yd" oninput="convLength('l_yd')"></div></div>
+    </div>
+
+    <!-- TEMPERATURA -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--pipe)"></span>Temperatura</h3>
+      <div class="row"><div><label>°C</label><input type="number" id="t_c" oninput="convTemp('t_c')"></div>
+      <div><label>°F</label><input type="number" id="t_f" oninput="convTemp('t_f')"></div></div>
+      <div class="row"><div><label>K</label><input type="number" id="t_k" oninput="convTemp('t_k')"></div>
+      <div></div></div>
+      <p class="note">°F = °C × 1.8 + 32 &nbsp;|&nbsp; K = °C + 273.15</p>
+    </div>
+
+    <!-- CAUDAL -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--pipe)"></span>Caudal / Flujo</h3>
+      <div class="row"><div><label>GPM (US)</label><input type="number" id="q_gpm" oninput="convFlow('q_gpm')"></div>
+      <div><label>LPM</label><input type="number" id="q_lpm" oninput="convFlow('q_lpm')"></div></div>
+      <div class="row"><div><label>m³/h</label><input type="number" id="q_m3h" oninput="convFlow('q_m3h')"></div>
+      <div><label>m³/min</label><input type="number" id="q_m3min" oninput="convFlow('q_m3min')"></div></div>
+      <div class="row"><div><label>CFM</label><input type="number" id="q_cfm" oninput="convFlow('q_cfm')"></div>
+      <div></div></div>
+    </div>
+
+    <!-- DIAMETRO / DN -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--pipe)"></span>Diámetro de tubería</h3>
+      <div class="row"><div><label>in</label><input type="number" id="d_in" oninput="convDiam('d_in')"></div>
+      <div><label>mm</label><input type="number" id="d_mm" oninput="convDiam('d_mm')"></div></div>
+      <label>DN aproximado (referencia)</label>
+      <div class="readout-big"><span class="v" id="d_dn">—</span></div>
+      <p class="note">DN se muestra al valor comercial más cercano (referencial); confirmar siempre contra tabla de cédula (schedule) real del fabricante.</p>
+    </div>
+
+    <!-- MASA/DENSIDAD util -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--pipe)"></span>Peso / Masa</h3>
+      <div class="row"><div><label>kg</label><input type="number" id="w_kg" oninput="convWeight('w_kg')"></div>
+      <div><label>lb</label><input type="number" id="w_lb" oninput="convWeight('w_lb')"></div></div>
+      <div class="row"><div><label>kg/m</label><input type="number" id="w_kgm" oninput="convWeight('w_kgm')"></div>
+      <div><label>lb/ft</label><input type="number" id="w_lbft" oninput="convWeight('w_lbft')"></div></div>
+      <p class="note">Últimos dos campos: peso lineal de tubería (kg/m ↔ lb/ft), útil al cruzar hojas de datos ASME/DIN.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CALCULOS DE TUBERIA ============ -->
+<section id="tuberia">
+  <div class="sec-head"><span class="sec-num">01</span><h2>Cálculos de Tubería</h2><span class="sec-tag">Interactivo</span></div>
+  <p class="sec-desc">Herramientas de pre-dimensionamiento: velocidad de flujo, expansión térmica y presión de saturación de vapor.</p>
+
+  <div class="grid">
+    <!-- VELOCIDAD -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--pipe)"></span>Velocidad en Tubería (Q = V·A)</h3>
+      <label>Diámetro interno</label>
+      <div class="row"><div><input type="number" id="v_d" value="4" oninput="calcVelocity()"></div>
+      <div><select id="v_dunit" onchange="calcVelocity()"><option value="in">in</option><option value="mm">mm</option></select></div></div>
+      <label>Caudal</label>
+      <div class="row"><div><input type="number" id="v_q" value="100" oninput="calcVelocity()"></div>
+      <div><select id="v_qunit" onchange="calcVelocity()"><option value="gpm">GPM</option><option value="m3h">m³/h</option><option value="lpm">LPM</option><option value="cfm">CFM (aire/gas)</option></select></div></div>
+      <div class="results">
+        <div class="result-line"><span class="lbl">Área interna</span><span class="val" id="v_area">—</span></div>
+        <div class="result-line"><span class="lbl">Velocidad</span><span class="val" id="v_vel_ms">—</span></div>
+        <div class="result-line"><span class="lbl"></span><span class="val" id="v_vel_fts">—</span></div>
+      </div>
+      <p class="note">Rangos de referencia usuales: agua en succión de bomba 1–2 m/s (3–7 ft/s), agua en descarga 1.5–3 m/s (5–10 ft/s), vapor saturado 20–40 m/s (líneas principales), aire comprimido 6–9 m/s.</p>
+    </div>
+
+    <!-- EXPANSION TERMICA -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--pipe)"></span>Expansión Térmica de Tubería (ΔL = L·α·ΔT)</h3>
+      <label>Material</label>
+      <select id="e_mat" onchange="calcExpansion()">
+        <option value="0.0000117">Acero al carbón (A106 / A53) — 11.7×10⁻⁶ /°C</option>
+        <option value="0.0000173">Acero inoxidable 304/316 — 17.3×10⁻⁶ /°C</option>
+        <option value="0.0000166">Cobre — 16.6×10⁻⁶ /°C</option>
+        <option value="0.000054">PVC / CPVC — 54×10⁻⁶ /°C</option>
+      </select>
+      <div class="row"><div><label>Longitud de tramo (m)</label><input type="number" id="e_l" value="30" oninput="calcExpansion()"></div>
+      <div><label>ΔT (°C)</label><input type="number" id="e_dt" value="150" oninput="calcExpansion()"></div></div>
+      <div class="readout-big"><span class="v" id="e_out">—</span> <span class="u">mm de elongación</span></div>
+      <p class="note">Usar ΔT = T. operación − T. instalación/ambiente. Referencia para definir loops de expansión, juntas de expansión o guías/anclajes según B31.3 — no sustituye el análisis de flexibilidad formal (CAESAR II).</p>
+    </div>
+
+    <!-- SATURACION VAPOR -->
+    <div class="card">
+      <h3><span class="sw" style="background:var(--steam)"></span>Vapor Saturado — Presión ↔ Temperatura</h3>
+      <label>Presión manométrica (bar g)</label>
+      <input type="number" id="s_p" value="7" oninput="calcSatFromP()">
+      <div class="readout-big"><span class="v" id="s_t_out">—</span> <span class="u">°C saturación</span></div>
+      <label style="margin-top:14px">o bien, Temperatura (°C)</label>
+      <input type="number" id="s_t" value="170" oninput="calcSatFromT()">
+      <div class="readout-big"><span class="v" id="s_p_out">—</span> <span class="u">bar g saturación</span></div>
+      <p class="note">Aproximación por ecuación de Antoine para agua. Para diseño de PSV, trampas y balance térmico usar tablas de vapor saturado (ASME/NIST) o software certificado.</p>
+    </div>
+  </div>
+
+  <div class="legend-strip">
+    <div class="legend-item"><span class="sw" style="background:var(--steam)"></span>Vapor</div>
+    <div class="legend-item"><span class="sw" style="background:var(--cond)"></span>Condensados</div>
+    <div class="legend-item"><span class="sw" style="background:var(--chiller)"></span>Agua helada / Chillers</div>
+    <div class="legend-item"><span class="sw" style="background:var(--tower)"></span>Agua de torre</div>
+    <div class="legend-item"><span class="sw" style="background:var(--n2)"></span>Nitrógeno</div>
+    <div class="legend-item"><span class="sw" style="background:var(--air)"></span>Aire comprimido</div>
+    <div class="legend-item"><span class="sw" style="background:var(--potable)"></span>Agua potable</div>
+    <span style="font-size:10.5px; color:var(--ink-dimmer); align-self:center;">— convención de color de referencia usada en este panel, no sustituye el código de colores de tubería adoptado en planta (ASME A13.1 / norma interna Symrise).</span>
+  </div>
+</section>
+
+<!-- ============ VAPOR ============ -->
+<section id="vapor">
+  <div class="sec-head"><span class="sec-num">02</span><h2 style="color:var(--steam)">Vapor</h2><span class="sec-tag">Sistema</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Parámetros típicos de referencia</h3>
+      <ul class="spec-list">
+        <li><span class="k">Presión — baja presión</span><span class="v">0.3 – 1.0 bar g (5–15 psi)</span></li>
+        <li><span class="k">Presión — media presión</span><span class="v">7 – 10 bar g (100–150 psi)</span></li>
+        <li><span class="k">Presión — alta presión</span><span class="v">14 – 17 bar g (200–250 psi)</span></li>
+        <li><span class="k">Material típico</span><span class="v">A106 Gr. B / A53, Sch 40–80</span></li>
+        <li><span class="k">Uniones</span><span class="v">Soldadas (roscadas solo ≤2")</span></li>
+        <li><span class="k">Velocidad recomendada</span><span class="v">20–40 m/s (líneas principales)</span></li>
+        <li><span class="k">Pendiente de línea</span><span class="v">1:100 a 1:200 en dirección de flujo</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Consideraciones ASME B31.3</h3>
+      <ul class="bullets">
+        <li><b>Expansión térmica:</b> obligatorio análisis de flexibilidad en tramos largos; usar loops, liras o juntas de expansión.</li>
+        <li><b>Soportería:</b> soportes deslizantes con placas de desgaste cerca de zonas de movimiento axial; guías cada 4–6 m típico.</li>
+        <li><b>Drenajes:</b> puntos bajos con trampa de vapor + válvula de bloqueo antes del arranque en frío.</li>
+        <li><b>Aislamiento térmico:</b> obligatorio por seguridad personal y eficiencia; espesor según temperatura y norma interna.</li>
+        <li><b>Válvulas de seguridad (PSV):</b> tarado por debajo de la presión de diseño de la línea/equipo aguas abajo.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="eqp-grid">
+    <div class="eqp-card">
+      <h4>◆ Calderas</h4>
+      <ul class="bullets">
+        <li>Verificar relación de purga (blowdown) según TDS del agua de alimentación (2–5% típico).</li>
+        <li>Tratamiento de agua: ablandador + desmineralizado/desaireador según presión de operación.</li>
+        <li>PSV tarada ≤ presión de diseño del tambor; venteo dimensionado por código de calderas (ASME Sección I).</li>
+        <li>Tanque de condensado/alimentación con nivel controlado; bombas de alimentación con NPSH verificado (agua caliente).</li>
+      </ul>
+    </div>
+    <div class="eqp-card">
+      <h4>◆ Manifold de distribución</h4>
+      <ul class="bullets">
+        <li>Cabezal dimensionado para velocidad menor que ramales (reduce caída de presión y ruido).</li>
+        <li>Cada ramal con válvula de bloqueo + trampa de vapor + purgador de arranque independiente.</li>
+        <li>Punto de drenaje en el extremo muerto del cabezal (evita golpe de ariete al arrancar).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONDENSADOS ============ -->
+<section id="condensados">
+  <div class="sec-head"><span class="sec-num">03</span><h2 style="color:var(--cond)">Condensados</h2><span class="sec-tag">Sistema</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Parámetros típicos de referencia</h3>
+      <ul class="spec-list">
+        <li><span class="k">Temp. retorno típica</span><span class="v">80 – 95 °C</span></li>
+        <li><span class="k">Material</span><span class="v">A106 Gr. B, a veces Sch 80 (erosión/flash)</span></li>
+        <li><span class="k">Pendiente mínima</span><span class="v">1:100 hacia tanque de retorno</span></li>
+        <li><span class="k">Tanque de condensado</span><span class="v">Venteado a atmósfera, con rebose</span></li>
+        <li><span class="k">Bomba de condensado</span><span class="v">NPSH crítico por agua caliente</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Puntos críticos</h3>
+      <ul class="bullets">
+        <li><b>Flash steam:</b> al bajar de presión (ej. de 7 bar a atmosférica) parte del condensado revaporiza; considerar tanque flash o venteo dedicado.</li>
+        <li><b>Golpe de ariete:</b> evitar contrapendientes y bolsas de vapor atrapado; drenar puntos bajos.</li>
+        <li><b>Corrosión/erosión:</b> mayor espesor de pared en codos y reducciones donde hay flash steam a alta velocidad.</li>
+        <li><b>Trampas de vapor:</b> tipo termodinámica, flotador o termostática según presión diferencial y servicio.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CHILLERS ============ -->
+<section id="chillers">
+  <div class="sec-head"><span class="sec-num">04</span><h2 style="color:var(--chiller)">Sistema de Chillers (Agua Helada)</h2><span class="sec-tag">Sistema</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Parámetros típicos de referencia</h3>
+      <ul class="spec-list">
+        <li><span class="k">Temp. suministro (CHWS)</span><span class="v">6 – 7 °C (44–45 °F)</span></li>
+        <li><span class="k">Temp. retorno (CHWR)</span><span class="v">12 – 13 °C (54–55 °F)</span></li>
+        <li><span class="k">ΔT diseño</span><span class="v">5.5 °C (10 °F)</span></li>
+        <li><span class="k">Presión de diseño típica</span><span class="v">10 – 16 bar (150–230 psi)</span></li>
+        <li><span class="k">Material</span><span class="v">Acero negro Sch 40 (soldado), o CPVC en ramales pequeños</span></li>
+        <li><span class="k">Aislamiento</span><span class="v">Obligatorio, control de condensación</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Consideraciones de tubería</h3>
+      <ul class="bullets">
+        <li><b>Retorno invertido (reverse return):</b> recomendado en anillos con múltiples manejadoras para balancear caudal.</li>
+        <li><b>Válvulas de balanceo</b> en cada ramal/UMA; medición de ΔP para verificar diseño.</li>
+        <li><b>Vent y dreno</b> en puntos altos/bajos de cada circuito.</li>
+        <li><b>Separador de aire y filtro</b> en la succión de bombas primarias.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="eqp-grid">
+    <div class="eqp-card">
+      <h4>◆ Chillers — detalle de equipo</h4>
+      <ul class="bullets">
+        <li>Tipos: tornillo (screw), centrífugo, scroll o absorción (agua caliente/vapor).</li>
+        <li>Refrigerantes comunes: R-134a, R-513A, R-1234ze (baja GWP); amoniaco en industriales grandes.</li>
+        <li>Verificar ΔP de evaporador/condensador contra curva de bomba — dimensiona cabezal dinámico total (TDH).</li>
+        <li>Cabezales primario/secundario (primary-secondary loop) si hay variación de carga entre plantas y distribución.</li>
+        <li>Control de capacidad: VFD en compresor + válvulas de expansión electrónicas.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AGUA DE TORRE ============ -->
+<section id="torre">
+  <div class="sec-head"><span class="sec-num">05</span><h2 style="color:var(--tower)">Agua de Torre de Enfriamiento</h2><span class="sec-tag">Sistema</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Parámetros típicos de referencia</h3>
+      <ul class="spec-list">
+        <li><span class="k">Temp. suministro (CWS)</span><span class="v">29 °C (85 °F)</span></li>
+        <li><span class="k">Temp. retorno (CWR)</span><span class="v">35 °C (95 °F)</span></li>
+        <li><span class="k">ΔT diseño</span><span class="v">5.5 °C (10 °F)</span></li>
+        <li><span class="k">Ciclos de concentración</span><span class="v">3 – 5 típico</span></li>
+        <li><span class="k">Material</span><span class="v">Acero al carbón galvanizado o revestido, PVC en ramales</span></li>
+        <li><span class="k">Presión típica</span><span class="v">3 – 7 bar (45–100 psi)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Tratamiento y control</h3>
+      <ul class="bullets">
+        <li><b>Purga (blowdown):</b> controla ciclos de concentración; dosificación de anti-incrustante y biocida.</li>
+        <li><b>Control de Legionella:</b> monitoreo periódico y programa de tratamiento — crítico en industria de consumo/farma.</li>
+        <li><b>Agua de reposición (makeup):</b> dimensionar por evaporación + purga + arrastre (drift).</li>
+        <li><b>Filtración lateral:</b> reduce sólidos suspendidos y ensuciamiento de intercambiadores.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="eqp-grid">
+    <div class="eqp-card">
+      <h4>◆ Torres de enfriamiento — detalle</h4>
+      <ul class="bullets">
+        <li>Relleno (fill): tipo película o salpicadura según calidad del agua.</li>
+        <li>Eliminadores de arrastre (drift eliminators) — reducen pérdida de agua y riesgo de Legionella al exterior.</li>
+        <li>Basin con calefacción en climas fríos para evitar congelamiento.</li>
+        <li>Ventiladores de velocidad variable para control de temperatura de salida y ahorro energético.</li>
+        <li>Bypass de basin y válvula de nivel/reposición automática.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NITROGENO ============ -->
+<section id="nitrogeno">
+  <div class="sec-head"><span class="sec-num">06</span><h2 style="color:var(--n2)">Nitrógeno</h2><span class="sec-tag">Sistema</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Parámetros típicos de referencia</h3>
+      <ul class="spec-list">
+        <li><span class="k">Presión de distribución</span><span class="v">5.5 – 8.5 bar (80–125 psi)</span></li>
+        <li><span class="k">Pureza uso general (inertizado)</span><span class="v">95 – 99%</span></li>
+        <li><span class="k">Pureza alta (proceso/blanketing crítico)</span><span class="v">99.9 – 99.999%</span></li>
+        <li><span class="k">Material</span><span class="v">Acero inox. 304/316 (alta pureza) o carbón galvanizado (uso general)</span></li>
+        <li><span class="k">Usos típicos</span><span class="v">Inertizado, purga de líneas, blanketing de tanques</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Consideraciones</h3>
+      <ul class="bullets">
+        <li><b>Riesgo de asfixia:</b> nitrógeno desplaza oxígeno — señalización, detectores de O2 en espacios confinados.</li>
+        <li><b>Punto de rocío:</b> verificar compatibilidad con proceso; el N2 generado en sitio suele tener menor calidad de secado que el criogénico.</li>
+        <li><b>Válvulas reguladoras</b> dedicadas por punto de uso, con manómetro local.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="eqp-grid">
+    <div class="eqp-card">
+      <h4>◆ Generadores de Nitrógeno — detalle</h4>
+      <ul class="bullets">
+        <li><b>Membrana:</b> más simple, pureza típica 95–99.5%, menor costo de mantenimiento.</li>
+        <li><b>PSA (adsorción por oscilación de presión):</b> alcanza mayor pureza (hasta 99.999%), requiere doble torre de tamiz molecular.</li>
+        <li>Trade-off pureza vs. caudal: a mayor pureza exigida, menor flujo neto de producto del mismo generador.</li>
+        <li>Requiere aire de alimentación seco y limpio: compresor dedicado + secador (refrigerativo o desecante) + filtros coalescentes aguas arriba.</li>
+        <li>Analizador de O2 residual en línea para verificación continua de pureza.</li>
+        <li>Tanque pulmón de N2 aguas abajo para amortiguar picos de demanda.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AIRE COMPRIMIDO ============ -->
+<section id="aire">
+  <div class="sec-head"><span class="sec-num">07</span><h2 style="color:var(--air)">Aire Comprimido</h2><span class="sec-tag">Sistema</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Parámetros típicos de referencia</h3>
+      <ul class="spec-list">
+        <li><span class="k">Presión de distribución</span><span class="v">6 – 8.5 bar (90–125 psi)</span></li>
+        <li><span class="k">Punto de rocío (secado refrigerativo)</span><span class="v">+3 a +10 °C</span></li>
+        <li><span class="k">Punto de rocío (secado desecante)</span><span class="v">-40 a -70 °C</span></li>
+        <li><span class="k">Velocidad recomendada</span><span class="v">6 – 9 m/s en distribución</span></li>
+        <li><span class="k">Material</span><span class="v">Acero negro, aluminio modular, o cobre en ramales finales</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Calidad de aire (ISO 8573-1)</h3>
+      <ul class="bullets">
+        <li>Definir clase de calidad según uso: instrumentación, aire de proceso o aire de contacto con producto (clase más exigente en alimentos/fragancias).</li>
+        <li>Anillo de distribución con pendiente hacia drenajes automáticos — evita acumulación de condensado.</li>
+        <li>Filtros coalescentes + filtro de carbón activado si el aire tiene contacto con producto.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="eqp-grid">
+    <div class="eqp-card">
+      <h4>◆ Compresores y manifold — detalle</h4>
+      <ul class="bullets">
+        <li>Compresores tipo tornillo rotativo (lubricado u oil-free) según requisito de calidad de aire.</li>
+        <li>Tanque pulmón dimensionado para amortiguar ciclos de carga/descarga del compresor.</li>
+        <li>Manifold con válvulas de aislamiento por ramal para mantenimiento sin paro total.</li>
+        <li>Drenajes automáticos tipo temporizado o de nivel (evitar pérdida de aire con drenajes manuales abiertos).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AGUA POTABLE ============ -->
+<section id="potable">
+  <div class="sec-head"><span class="sec-num">08</span><h2 style="color:var(--potable)">Agua Potable</h2><span class="sec-tag">Sistema</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Parámetros típicos de referencia</h3>
+      <ul class="spec-list">
+        <li><span class="k">Presión de servicio</span><span class="v">2.8 – 5.5 bar (40–80 psi)</span></li>
+        <li><span class="k">Material</span><span class="v">Cobre tipo L, CPVC, o acero galvanizado (evitar plomo)</span></li>
+        <li><span class="k">Velocidad recomendada</span><span class="v">1 – 2.5 m/s</span></li>
+        <li><span class="k">Agua caliente sanitaria</span><span class="v">50 – 60 °C (control de Legionella)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Consideraciones</h3>
+      <ul class="bullets">
+        <li><b>Prevención de retroflujo:</b> válvulas check/RPZ en conexiones cruzadas con sistemas de proceso.</li>
+        <li><b>Separación física</b> de líneas de agua potable respecto a no potables (norma sanitaria aplicable).</li>
+        <li><b>Cisternas/tinacos:</b> venteo, rebose y tapa sanitaria; limpieza periódica programada.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TANQUES ============ -->
+<section id="tanques">
+  <div class="sec-head"><span class="sec-num">09</span><h2>Tanques — Consideraciones Generales</h2><span class="sec-tag">Transversal</span></div>
+  <div class="eqp-grid">
+    <div class="eqp-card">
+      <h4>◆ Tanques atmosféricos</h4>
+      <ul class="bullets">
+        <li>Diseño típico bajo API 650 (almacenamiento de líquidos a baja presión).</li>
+        <li>Venteo atmosférico dimensionado por llenado/vaciado máximo (norma API 2000 como referencia).</li>
+        <li>Indicador de nivel, boquillas de entrada/salida, drenaje de fondo y rebose.</li>
+      </ul>
+    </div>
+    <div class="eqp-card">
+      <h4>◆ Tanques a presión</h4>
+      <ul class="bullets">
+        <li>Diseño bajo ASME Sección VIII Div. 1 (recipientes a presión).</li>
+        <li>Válvula de seguridad (PSV) obligatoria, tarada según presión de diseño.</li>
+        <li>Placa de datos (nameplate) con presión/temperatura de diseño — verificar antes de cualquier cambio de servicio.</li>
+      </ul>
+    </div>
+    <div class="eqp-card">
+      <h4>◆ Tanques de condensado / alimentación</h4>
+      <ul class="bullets">
+        <li>Venteo obligatorio (flash steam) — dimensionar considerando revaporización.</li>
+        <li>Control de nivel enclavado con bombas de alimentación de caldera.</li>
+      </ul>
+    </div>
+    <div class="eqp-card">
+      <h4>◆ Tanques de N2 líquido / blanketing</h4>
+      <ul class="bullets">
+        <li>Válvula de blanketing con regulador de baja presión diferencial (evita colapso o sobrepresión del tanque).</li>
+        <li>PSV de doble seguridad: alivio de presión + alivio de vacío.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  Panel de referencia rápida para pre-dimensionamiento en campo/oficina. Los rangos operativos, coeficientes de expansión térmica y presión de saturación de vapor son valores aproximados de uso común en ingeniería industrial; siempre verificar contra el código de diseño aplicable (ASME B31.3, ASME Secciones I/VIII, API 650/2000), hojas de datos del fabricante y criterios de la planta antes de emitir para construcción.
+</footer>
+
+<script>
+/* ---------- PRESION ---------- */
+const P_FACTORS = { p_bar:100000, p_psi:6894.757, p_kpa:1000, p_mpa:1000000, p_kgcm2:98066.5, p_atm:101325, p_mmhg:133.322, p_inhg:3386.39 };
+function convPressure(src){
+  const v = parseFloat(document.getElementById(src).value);
+  if(isNaN(v)){ Object.keys(P_FACTORS).forEach(k=>{ if(k!==src) document.getElementById(k).value=''; }); return; }
+  const pa = v * P_FACTORS[src];
+  Object.keys(P_FACTORS).forEach(k=>{
+    if(k!==src) document.getElementById(k).value = round(pa / P_FACTORS[k], 4);
+  });
+}
+
+/* ---------- LONGITUD ---------- */
+const L_FACTORS = { l_m:1, l_ft:0.3048, l_in:0.0254, l_mm:0.001, l_cm:0.01, l_yd:0.9144 };
+function convLength(src){
+  const v = parseFloat(document.getElementById(src).value);
+  if(isNaN(v)){ Object.keys(L_FACTORS).forEach(k=>{ if(k!==src) document.getElementById(k).value=''; }); return; }
+  const m = v * L_FACTORS[src];
+  Object.keys(L_FACTORS).forEach(k=>{
+    if(k!==src) document.getElementById(k).value = round(m / L_FACTORS[k], 4);
+  });
+}
+
+/* ---------- TEMPERATURA ---------- */
+function convTemp(src){
+  const v = parseFloat(document.getElementById(src).value);
+  if(isNaN(v)){ ['t_c','t_f','t_k'].forEach(k=>{ if(k!==src) document.getElementById(k).value=''; }); return; }
+  let c;
+  if(src==='t_c') c = v;
+  else if(src==='t_f') c = (v-32)/1.8;
+  else c = v - 273.15;
+  if(src!=='t_c') document.getElementById('t_c').value = round(c,3);
+  if(src!=='t_f') document.getElementById('t_f').value = round(c*1.8+32,3);
+  if(src!=='t_k') document.getElementById('t_k').value = round(c+273.15,3);
+}
+
+/* ---------- CAUDAL ---------- */
+const Q_FACTORS = { q_gpm:0.227125, q_lpm:0.06, q_m3h:1, q_m3min:60, q_cfm:1.699011 }; // -> m3/h
+function convFlow(src){
+  const v = parseFloat(document.getElementById(src).value);
+  if(isNaN(v)){ Object.keys(Q_FACTORS).forEach(k=>{ if(k!==src) document.getElementById(k).value=''; }); return; }
+  const m3h = v * Q_FACTORS[src];
+  Object.keys(Q_FACTORS).forEach(k=>{
+    if(k!==src) document.getElementById(k).value = round(m3h / Q_FACTORS[k], 4);
+  });
+}
+
+/* ---------- DIAMETRO ---------- */
+const DN_TABLE = [ [15,0.5],[20,0.75],[25,1],[32,1.25],[40,1.5],[50,2],[65,2.5],[80,3],[100,4],[125,5],[150,6],[200,8],[250,10],[300,12],[350,14],[400,16],[450,18],[500,20],[600,24] ];
+function convDiam(src){
+  const v = parseFloat(document.getElementById(src).value);
+  if(isNaN(v)){ document.getElementById('d_in').value=''; document.getElementById('d_mm').value=''; document.getElementById('d_dn').textContent='—'; return; }
+  let mm;
+  if(src==='d_in'){ mm = v*25.4; document.getElementById('d_mm').value = round(mm,2); }
+  else { mm = v; document.getElementById('d_in').value = round(v/25.4,3); }
+  let closest = DN_TABLE[0];
+  DN_TABLE.forEach(row=>{ if(Math.abs(row[0]-mm) < Math.abs(closest[0]-mm)) closest = row; });
+  document.getElementById('d_dn').textContent = 'DN'+closest[0]+' (~'+closest[1]+'")';
+}
+
+/* ---------- PESO ---------- */
+const W_FACTORS = { w_kg:1, w_lb:0.453592, w_kgm:1, w_lbft:0.453592/0.3048 }; // kg y kg/m como base separados
+function convWeight(src){
+  const v = parseFloat(document.getElementById(src).value);
+  if(isNaN(v)) return;
+  if(src==='w_kg') document.getElementById('w_lb').value = round(v/0.453592,4);
+  else if(src==='w_lb') document.getElementById('w_kg').value = round(v*0.453592,4);
+  else if(src==='w_kgm') document.getElementById('w_lbft').value = round(v/(0.453592/0.3048),4);
+  else if(src==='w_lbft') document.getElementById('w_kgm').value = round(v*(0.453592/0.3048),4);
+}
+
+/* ---------- VELOCIDAD EN TUBERIA ---------- */
+function calcVelocity(){
+  let d = parseFloat(document.getElementById('v_d').value);
+  const dunit = document.getElementById('v_dunit').value;
+  let q = parseFloat(document.getElementById('v_q').value);
+  const qunit = document.getElementById('v_qunit').value;
+  if(isNaN(d) || isNaN(q) || d<=0){
+    document.getElementById('v_area').textContent='—';
+    document.getElementById('v_vel_ms').textContent='—';
+    document.getElementById('v_vel_fts').textContent='—';
+    return;
+  }
+  const d_m = dunit==='in' ? d*0.0254 : d/1000;
+  const area_m2 = Math.PI/4 * d_m*d_m;
+  let q_m3s;
+  if(qunit==='gpm') q_m3s = q*0.227125/3600;
+  else if(qunit==='m3h') q_m3s = q/3600;
+  else if(qunit==='lpm') q_m3s = q*0.06/3600;
+  else q_m3s = q*1.699011/3600; // cfm -> m3/h -> m3/s
+
+  const v_ms = q_m3s/area_m2;
+  const v_fts = v_ms*3.28084;
+  document.getElementById('v_area').textContent = round(area_m2*1e6,1)+' mm²';
+  document.getElementById('v_vel_ms').textContent = round(v_ms,3)+' m/s';
+  document.getElementById('v_vel_fts').textContent = round(v_fts,3)+' ft/s';
+}
+
+/* ---------- EXPANSION TERMICA ---------- */
+function calcExpansion(){
+  const alpha = parseFloat(document.getElementById('e_mat').value);
+  const L = parseFloat(document.getElementById('e_l').value);
+  const dt = parseFloat(document.getElementById('e_dt').value);
+  if(isNaN(alpha)||isNaN(L)||isNaN(dt)){ document.getElementById('e_out').textContent='—'; return; }
+  const dl_mm = L*1000*alpha*dt;
+  document.getElementById('e_out').textContent = round(dl_mm,2);
+}
+
+/* ---------- SATURACION DE VAPOR (Antoine, agua, rango ~90-350C) ---------- */
+const AN_A = 8.14019, AN_B = 1810.94, AN_C = 244.485; // valido aprox 99-374 C, mmHg
+function calcSatFromP(){
+  const barg = parseFloat(document.getElementById('s_p').value);
+  if(isNaN(barg)){ document.getElementById('s_t_out').textContent='—'; return; }
+  const bar_abs = barg + 1.01325;
+  const mmhg = bar_abs*750.062;
+  const t = AN_B/(AN_A - Math.log10(mmhg)) - AN_C;
+  document.getElementById('s_t_out').textContent = round(t,1);
+}
+function calcSatFromT(){
+  const t = parseFloat(document.getElementById('s_t').value);
+  if(isNaN(t)){ document.getElementById('s_p_out').textContent='—'; return; }
+  const log10p = AN_A - AN_B/(AN_C+t);
+  const mmhg = Math.pow(10, log10p);
+  const bar_abs = mmhg/750.062;
+  const barg = bar_abs - 1.01325;
+  document.getElementById('s_p_out').textContent = round(barg,3);
+}
+
+function round(v,d){ const f=Math.pow(10,d); return Math.round(v*f)/f; }
+
+/* init defaults */
+document.getElementById('p_bar').value = 7;
+convPressure('p_bar');
+document.getElementById('l_m').value = 1;
+convLength('l_m');
+document.getElementById('t_c').value = 100;
+convTemp('t_c');
+document.getElementById('q_gpm').value = 100;
+convFlow('q_gpm');
+document.getElementById('d_in').value = 4;
+convDiam('d_in');
+document.getElementById('w_kgm').value = 10;
+convWeight('w_kgm');
+calcVelocity();
+calcExpansion();
+calcSatFromP();
+calcSatFromT();
+</script>
+
+</body>
+</html>
